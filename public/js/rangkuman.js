@@ -311,7 +311,7 @@ const Rangkuman = (() => {
         const item = CHEAT_SHEETS.find(c => c.id === id);
         if (!item) return;
 
-        const textToCopy = `📌 [Rangkuman ${item.subject} SMA - RuangPintar]\n${item.title}\n\n⚡ RUMUS UTAMA:\n${item.formula}\n\n💡 TIPS / JEMBATAN KELEDAI:\n${item.mnemonic}\n\n🔑 POIN KUNCI:\n${item.keys.map(k => '• ' + k).join('\n')}`;
+        const textToCopy = `[Rangkuman ${item.subject} SMA - AKSARA]\n${item.title}\n\nRUMUS UTAMA:\n${item.formula}\n\nCARA INGAT:\n${item.mnemonic}\n\nPOIN KUNCI:\n${item.keys.map(k => '• ' + k).join('\n')}`;
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(textToCopy).then(() => {
@@ -367,100 +367,194 @@ const Rangkuman = (() => {
         return filtered;
     }
 
-    function buildPrintHeaderHtml() {
+    const LESSON_TO_CHEAT = {
+        newton: 'fis_newton',
+        glb: 'fis_glbb',
+        kuadrat: 'mat_kuadrat',
+        trigonometri: 'mat_trigo',
+        statistika: 'mat_statistika',
+        atom: 'kim_atom',
+        mol: 'kim_mol',
+        sel: 'bio_sel',
+        genetika: 'bio_mitosis',
+        permintaan: 'eko_permintaan',
+        sosiologi: 'sos_interaksi',
+        litosfer: 'geo_litosfer',
+        kemerdekaan: 'sej_proklamasi'
+    };
+
+    const escPrint = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cleanMnemonic = m => String(m || '').replace(/^\S+\s/, ch => /[A-Za-z0-9]/.test(ch) ? ch : '');
+
+    function buildPrintHeaderHtml(customSubtitle) {
         const s = typeof App !== 'undefined' ? App.getState() : {};
         const acc = s.account || {};
-        const nama = acc.nama || s.studentName || 'Siswa';
+        const nama = acc.nama || (s.studentName && !/^Siswa/.test(s.studentName) ? s.studentName : '');
         const info = [acc.kelas, acc.sekolah, acc.nisn ? 'NISN ' + acc.nisn : ''].filter(Boolean).join(' · ');
-        const mapel = activeSubject === 'Semua' ? (s.track === 'ips' ? 'Semua Mapel IPS' : 'Semua Mapel IPA') : activeSubject;
+        const mapel = customSubtitle || (activeSubject === 'Semua' ? (s.track === 'ips' ? 'Semua Mapel IPS' : 'Semua Mapel IPA') : activeSubject);
         const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
         return `
             <div class="ph-top">
-                <div><strong>RuangPintar</strong> · Rangkuman & Rumus SMA</div>
-                <div>${tgl}</div>
+                <div><strong>AKSARA</strong> · Ringkasan Materi & Rumus SMA</div>
+                <div>${escPrint(tgl)}</div>
             </div>
-            <div class="ph-meta">${nama}${info ? ' (' + info + ')' : ''} · ${mapel}</div>`;
+            <div class="ph-meta">${escPrint(mapel)}${nama ? ' · ' + escPrint(nama) : ''}${info ? ' (' + escPrint(info) + ')' : ''}</div>`;
     }
 
-    // Cetak / Print PDF
-    function printCheatSheet() {
-        const ph = document.getElementById('rangkuman-print-header');
-        if (ph) ph.innerHTML = buildPrintHeaderHtml();
+    function buildDocSectionsHtml(cards) {
+        return cards.map((item, idx) => `
+            <article class="ps-item">
+                <div class="ps-kicker">${cards.length > 1 ? (idx + 1) + '. ' : ''}${escPrint(item.subject)} · ${escPrint(item.grade)}</div>
+                <h2 class="ps-title">${escPrint(item.title)}</h2>
+                <div class="ps-block ps-formula">
+                    <div class="ps-label">Rumus / Konsep Inti</div>
+                    <pre>${escPrint(item.formula)}</pre>
+                </div>
+                <div class="ps-block ps-memo">
+                    <span class="ps-label-inline">Cara ingat:</span> ${escPrint(cleanMnemonic(item.mnemonic))}
+                </div>
+                <div class="ps-keys">
+                    <div class="ps-label">Poin Penting</div>
+                    <ul>${item.keys.map(k => `<li>${escPrint(k)}</li>`).join('')}</ul>
+                </div>
+                ${item.example ? `<div class="ps-example"><span class="ps-label-inline">Contoh:</span> ${escPrint(item.example)}</div>` : ''}
+            </article>`).join('');
+    }
 
-        const html = document.documentElement;
-        const prevTheme = html.getAttribute('data-theme') || 'dark';
-        html.setAttribute('data-theme', 'light');
-
-        let restored = false;
-        const restore = () => {
-            if (restored) return;
-            restored = true;
-            html.setAttribute('data-theme', prevTheme);
-            window.removeEventListener('afterprint', restore);
-        };
-        window.addEventListener('afterprint', restore);
-
-        if (typeof window.print === 'function') {
-            try {
-                window.print();
-            } catch (e) {
-                restore();
-                downloadCheatSheet();
-                return;
-            }
-            setTimeout(restore, 1500);
-        } else {
-            restore();
-            downloadCheatSheet();
+    function ensurePrintSheet() {
+        let sheet = document.getElementById('aksara-print-sheet');
+        if (!sheet) {
+            sheet = document.createElement('div');
+            sheet.id = 'aksara-print-sheet';
+            sheet.className = 'aksara-print-sheet';
+            document.body.appendChild(sheet);
         }
+        return sheet;
+    }
+
+    function printCards(cards, docTitle, customSubtitle) {
+        if (!cards || !cards.length) {
+            if (typeof App !== 'undefined') App.showToast('Tidak ada rangkuman untuk dicetak');
+            return;
+        }
+        if (typeof window.print !== 'function') {
+            downloadCards(cards, docTitle, customSubtitle);
+            return;
+        }
+
+        const sheet = ensurePrintSheet();
+        sheet.innerHTML = `
+            <header class="ps-header">${buildPrintHeaderHtml(customSubtitle)}</header>
+            <div class="ps-body">${buildDocSectionsHtml(cards)}</div>
+            <footer class="ps-footer">Dicetak dari AKSARA — Akses Knowledge, Science, dan Akademik Remaja Aktif</footer>`;
+
+        const prevTitle = document.title;
+        document.title = docTitle || 'Rangkuman AKSARA';
+
+        let cleaned = false;
+        const cleanup = (keepSheet) => {
+            if (cleaned) return;
+            cleaned = true;
+            document.title = prevTitle;
+            if (!keepSheet) sheet.innerHTML = '';
+            if (typeof window.removeEventListener === 'function') {
+                window.removeEventListener('afterprint', onAfterPrint);
+            }
+        };
+        const onAfterPrint = () => cleanup(false);
+        if (typeof window.addEventListener === 'function') {
+            window.addEventListener('afterprint', onAfterPrint);
+        }
+
+        try {
+            window.print();
+        } catch (e) {
+            cleanup(false);
+            downloadCards(cards, docTitle, customSubtitle);
+            return;
+        }
+        // Pada browser HP dialog cetak berjalan asinkron; jangan hapus sheet terlalu cepat sebelum pengguna klik Simpan PDF
+        setTimeout(() => cleanup(true), 5000);
+    }
+
+    // Cetak / Print PDF untuk daftar rangkuman aktif
+    function printCheatSheet() {
+        const cards = getFilteredCards();
+        const label = activeSubject === 'Semua' ? 'Rangkuman Lengkap' : 'Rangkuman ' + activeSubject;
+        printCards(cards, `${label} - AKSARA`, activeSubject === 'Semua' ? null : activeSubject);
+    }
+
+    // Cetak / Print PDF untuk 1 materi tertentu saja
+    function printCard(id) {
+        const item = CHEAT_SHEETS.find(c => c.id === id);
+        if (!item) return;
+        printCards([item], `Rangkuman ${item.title} - AKSARA`, `${item.subject} · ${item.grade}`);
+    }
+
+    // Cetak / Print PDF langsung dari halaman Materi Interaktif
+    function printLesson(lessonId) {
+        const cheatId = LESSON_TO_CHEAT[lessonId];
+        if (!cheatId) {
+            if (typeof App !== 'undefined') App.showToast('Rangkuman bab ini belum tersedia');
+            return;
+        }
+        printCard(cheatId);
     }
 
     // Unduh versi HTML siap cetak (fallback paling aman di HP / in-app browser)
-    function downloadCheatSheet() {
-        const cards = getFilteredCards();
-        if (!cards.length) {
+    function downloadCards(cards, docTitle, customSubtitle) {
+        if (!cards || !cards.length) {
             if (typeof App !== 'undefined') App.showToast('Tidak ada rangkuman untuk diunduh');
             return;
         }
-        const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const body = cards.map(item => `
-            <article class="card">
-                <div class="meta">${esc(item.subject)} · ${esc(item.grade)}</div>
-                <h2>${esc(item.title)}</h2>
-                <pre class="formula">${esc(item.formula)}</pre>
-                <p class="memo"><b>Cara ingat:</b> ${esc(item.mnemonic.replace(/^\S+\s/, m => /[A-Za-z0-9]/.test(m) ? m : ''))}</p>
-                <ul>${item.keys.map(k => `<li>${esc(k)}</li>`).join('')}</ul>
-                ${item.example ? `<p class="ex"><b>Contoh:</b> ${esc(item.example)}</p>` : ''}
-            </article>`).join('');
-
-        const doc = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rangkuman RuangPintar</title>
+        const safeName = (docTitle || 'Rangkuman-AKSARA').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const doc = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${escPrint(docTitle || 'Rangkuman AKSARA')}</title>
 <style>
-body{font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.5}
-.head{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:18px;font-size:13px;color:#444}
-.head strong{font-size:16px;color:#111}
-.card{border:1px solid #d1d5db;border-radius:10px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
-.meta{font-size:11px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:.04em}
-h2{margin:4px 0 10px;font-size:16px}
-.formula{background:#f3f4f6;border-left:3px solid #4f46e5;padding:10px 12px;border-radius:6px;font-family:Consolas,monospace;font-size:13px;white-space:pre-wrap;margin:0 0 10px}
-.memo{background:#fffbeb;border:1px solid #fcd34d;padding:8px 10px;border-radius:6px;font-size:12.5px;margin:0 0 8px}
-ul{margin:0 0 8px;padding-left:18px;font-size:12.5px}
-.ex{font-size:12px;color:#374151;margin:0}
-@media print{body{margin:0;max-width:100%}.no-print{display:none}}
+@page{size:A4;margin:14mm}
+body{font-family:system-ui,-apple-system,sans-serif;color:#111827;max-width:740px;margin:24px auto;padding:0 16px;line-height:1.55;background:#fff}
+.ps-header{border-bottom:2px solid #111827;padding-bottom:10px;margin-bottom:18px;font-size:13px;color:#4b5563}
+.ps-header .ph-top{display:flex;justify-content:space-between;font-size:15px;color:#111827}
+.ps-header .ph-meta{margin-top:4px;font-size:12px}
+.ps-item{border:1px solid #d1d5db;border-radius:10px;padding:16px 18px;margin-bottom:16px;break-inside:avoid;page-break-inside:avoid}
+.ps-kicker{font-size:11px;font-weight:700;color:#4f46e5;text-transform:uppercase;letter-spacing:.05em}
+.ps-title{margin:4px 0 12px;font-size:17px;color:#111827}
+.ps-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#4b5563;margin-bottom:4px}
+.ps-label-inline{font-weight:700;color:#111827}
+.ps-formula{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #4f46e5;padding:10px 12px;border-radius:6px;margin-bottom:10px}
+.ps-formula pre{margin:0;font-family:Consolas,monospace;font-size:13px;white-space:pre-wrap;color:#0f172a;font-weight:700}
+.ps-memo{background:#fffbeb;border:1px solid #fcd34d;padding:8px 11px;border-radius:6px;font-size:12.5px;margin-bottom:10px}
+.ps-keys ul{margin:4px 0 10px;padding-left:18px;font-size:12.5px;color:#374151}
+.ps-example{font-size:12.5px;background:#f3f4f6;padding:8px 11px;border-radius:6px;color:#1f2937}
+.ps-footer{margin-top:18px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:11px;color:#6b7280;text-align:center}
+@media print{body{margin:0;max-width:100%;padding:0}.no-print{display:none}}
 </style></head><body>
-<div class="head">${buildPrintHeaderHtml()}</div>
+<div class="ps-header">${buildPrintHeaderHtml(customSubtitle)}</div>
 <p class="no-print" style="margin-bottom:16px"><button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></p>
-${body}</body></html>`;
+<div class="ps-body">${buildDocSectionsHtml(cards)}</div>
+<div class="ps-footer">Dicetak dari AKSARA — Akses Knowledge, Science, dan Akademik Remaja Aktif</div>
+</body></html>`;
 
         const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Rangkuman-RuangPintar-${activeSubject.toLowerCase()}.html`;
+        a.download = `${safeName}.html`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         if (typeof App !== 'undefined') App.showToast('File rangkuman diunduh');
+    }
+
+    function downloadCheatSheet(id) {
+        if (id) {
+            const item = CHEAT_SHEETS.find(c => c.id === id);
+            if (item) downloadCards([item], `Rangkuman ${item.title} - AKSARA`, `${item.subject} · ${item.grade}`);
+            return;
+        }
+        const cards = getFilteredCards();
+        const label = activeSubject === 'Semua' ? 'Rangkuman Lengkap' : 'Rangkuman ' + activeSubject;
+        downloadCards(cards, `${label} - AKSARA`, activeSubject === 'Semua' ? null : activeSubject);
     }
 
     // Render Utama
@@ -477,8 +571,6 @@ ${body}</body></html>`;
 
         page.innerHTML = `
             <div class="rangkuman-view">
-                <div class="print-header" id="rangkuman-print-header">${buildPrintHeaderHtml()}</div>
-
                 <!-- Navigation Switcher antara Modul Interaktif & Rangkuman Kilat -->
                 <div class="materi-mode-tabs">
                     <button class="materi-mode-tab" onclick="App.navigate('materi')">Modul interaktif</button>
@@ -585,6 +677,9 @@ ${body}</body></html>`;
                             <button class="hafal-btn ${isMemorized ? 'active' : ''}" onclick="Rangkuman.toggleHafal('${item.id}')" title="${isMemorized ? 'Tandai belum hafal' : 'Tandai sudah hafal'}">
                                 ${isMemorized ? '✓ Hafal' : 'Tandai hafal'}
                             </button>
+                            <button class="copy-btn pdf-mini-btn" onclick="Rangkuman.printCard('${item.id}')" title="Cetak PDF rangkuman bab ini">
+                                PDF
+                            </button>
                             <button class="copy-btn" onclick="Rangkuman.copyFormula('${item.id}')" title="Salin">
                                 <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
                             </button>
@@ -648,6 +743,8 @@ ${body}</body></html>`;
         toggleHafal,
         copyFormula,
         printCheatSheet,
+        printCard,
+        printLesson,
         downloadCheatSheet
     };
 

@@ -9,7 +9,7 @@ const App = (() => {
 
     const DEFAULT_STATE = {
         theme: 'dark',
-        studentName: 'Siswa Pintar',
+        studentName: 'Siswa AKSARA',
         completedLessons: [],
         lessonProgress: {},
         quizScores: [],
@@ -374,7 +374,7 @@ const App = (() => {
             <p>Materi dan kuis bakal menyesuaikan jurusan yang kamu pilih.</p>
             ${first ? `<div class="input-group" style="margin-top:14px;text-align:left;">
                 <label>Nama panggilan</label>
-                <input id="onb-name" class="input-field" maxlength="30" placeholder="Contoh: Rani" value="${state.studentName !== 'Siswa Pintar' ? escapeHtml(state.studentName) : ''}">
+                <input id="onb-name" class="input-field" maxlength="30" placeholder="Contoh: Rani" value="${state.studentName !== 'Siswa AKSARA' && state.studentName !== 'Siswa Pintar' ? escapeHtml(state.studentName) : ''}">
             </div>` : ''}
             <div class="track-cards">
                 <div class="track-card ipa ${state.track === 'ipa' ? 'selected' : ''}" onclick="App.chooseTrack('ipa')">

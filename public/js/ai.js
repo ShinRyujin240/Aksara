@@ -7,7 +7,7 @@
 
 const AITutor = (() => {
     const CFG_KEY = 'ruangpintar_ai_cfg';
-    const SYSTEM = `Kamu adalah "Pintar", tutor AI yang ramah untuk siswa SMA Indonesia di platform RuangPintar.
+    const SYSTEM = `Kamu adalah "Aksara", tutor AI yang ramah untuk siswa SMA Indonesia di platform AKSARA (Akses Knowledge, Science, dan Akademik Remaja Aktif).
 Aturan:
 - Jawab dalam Bahasa Indonesia yang santai tapi jelas, sesuai kurikulum SMA (Fisika, Matematika, Kimia, Biologi, dll).
 - Jelaskan langkah demi langkah, beri contoh singkat dan analogi sehari-hari.
@@ -162,7 +162,7 @@ Aturan:
         page.innerHTML = `
             <div class="ai-head">
                 <div>
-                    <h2 class="section-title" style="margin:0;">🤖 AI Tutor "Pintar"</h2>
+                    <h2 class="section-title" style="margin:0;">Tutor AKSARA</h2>
                     <p class="section-subtitle" style="margin:4px 0 0;">Tanya apa saja soal pelajaran SMA — tanpa malu, tanpa dihakimi.</p>
                 </div>
                 <button class="btn-icon" title="Pengaturan AI" onclick="AITutor.settings()">⚙️</button>
@@ -182,7 +182,7 @@ Aturan:
         updateMode();
         if (serverAI === null) checkServer();
         if (history.length === 0) {
-            history.push({ role: 'ai', text: 'Halo! Aku **Pintar** 👋, tutor AI-mu. Bingung soal Fisika, Matematika, Kimia, atau Biologi? Tanya aja, nggak ada pertanyaan yang bodoh! 🎓' });
+            history.push({ role: 'ai', text: 'Halo! Aku **Tutor AKSARA**. Bingung soal Fisika, Matematika, Kimia, Biologi, atau mapel IPS? Tanya aja, nggak ada pertanyaan yang bodoh!' });
         }
         renderMessages(false);
     }

@@ -66,8 +66,8 @@ const Akun = (() => {
         $('auth-screen').innerHTML = `
             <div class="auth-wrap">
                 <div class="auth-brand">
-                    <svg class="logo-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#8B5CF6"/><path d="M10 23V9h6.5a4.5 4.5 0 0 1 0 9H10m7 0 5.5 5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <span>RuangPintar</span>
+                    <svg class="logo-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#8B5CF6"/><path d="M9.5 23 16 8l6.5 15M11.8 18h8.4" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>AKSARA</span>
                 </div>
 
                 <h1 class="auth-title">Bikin akun dulu, sebentar aja.</h1>
@@ -531,7 +531,7 @@ const Akun = (() => {
             </div>`);
     }
     function remove() {
-        App.setState({ account: null, studentName: 'Siswa Pintar' });
+        App.setState({ account: null, studentName: 'Siswa AKSARA' });
         App.closeModal();
         App.showToast('Kamu sudah keluar dari akun');
         open();

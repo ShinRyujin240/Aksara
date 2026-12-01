@@ -438,6 +438,7 @@ const Materi = (() => {
                 <div class="lesson-header">
                     <button class="btn-back" onclick="Materi.backToList()">←</button>
                     <h2>${l.icon} ${l.title}</h2>
+                    <button class="btn btn-sm btn-outline lesson-pdf-btn" onclick="Rangkuman.printLesson('${l.id}')" title="Cetak PDF rangkuman materi ini">Cetak PDF</button>
                 </div>
                 <div class="step-progress">
                     ${l.steps.map((_, i) => `<div class="step-dot ${i < currentStepIndex ? 'completed' : i === currentStepIndex ? 'current' : ''}"></div>`).join('')}
