@@ -38,7 +38,15 @@ Aturan:
         { k: ['osmosis', 'hipotonik', 'hipertonik', 'isotonik'], a: '**Osmosis** = perpindahan air lewat membran semipermeabel dari larutan encer ke pekat.\n- **Hipotonik** (lebih encer) → air masuk, sel hewan bisa lisis\n- **Hipertonik** (lebih pekat) → air keluar, sel mengerut\n- **Isotonik** → seimbang' },
         { k: ['difusi', 'transpor aktif', 'transport'], a: '**Difusi**: tinggi → rendah, tanpa energi. **Transpor aktif**: rendah → tinggi, butuh protein pembawa + **ATP**. Contoh transpor aktif: pompa Na⁺/K⁺.' },
         { k: ['mitokondria', 'ribosom', 'lisosom', 'golgi', 'organel', 'nukleus', 'sel'], a: '**Organel penting**:\n- Nukleus: pusat kendali (DNA)\n- Mitokondria: penghasil ATP\n- Ribosom: sintesis protein\n- Badan Golgi: pengemasan\n- Lisosom: pencernaan sel\n- Kloroplas: fotosintesis (tumbuhan)' },
-        { k: ['fotosintesis'], a: '**Fotosintesis**: 6CO₂ + 6H₂O + cahaya → C₆H₁₂O₆ + 6O₂, terjadi di kloroplas (klorofil menangkap cahaya).' }
+        { k: ['fotosintesis'], a: '**Fotosintesis**: 6CO₂ + 6H₂O + cahaya → C₆H₁₂O₆ + 6O₂, terjadi di kloroplas (klorofil menangkap cahaya).' },
+        { k: ['persamaan lingkaran', 'lingkaran', 'jari-jari lingkaran', 'pusat lingkaran'], a: '**Persamaan Lingkaran**:\n- Pusat `(0, 0)`, jari-jari `r`: **x² + y² = r²**\n- Pusat `(a, b)`, jari-jari `r`: **(x − a)² + (y − b)² = r²**\n- Bentuk umum: **x² + y² + Ax + By + C = 0**\n  → Pusat = `(−½A, −½B)`\n  → Jari-jari `r = √(¼A² + ¼B² − C)`\n\nContoh: pusat `(2, −3)` dengan `r = 5` → **(x − 2)² + (y + 3)² = 25**.' },
+        { k: ['usaha', 'energi mekanik', 'energi kinetik', 'energi potensial', 'kekekalan energi'], a: '**Usaha & Energi**:\n- Usaha: `W = F·s·cos θ` (nol jika gaya tegak lurus perpindahan)\n- Energi Kinetik: `Ek = ½·m·v²`\n- Energi Potensial: `Ep = m·g·h`\n- Kekekalan Energi Mekanik: `Em = Ek + Ep = konstan` (tanpa gesekan).' },
+        { k: ['pendapatan nasional', 'gdp', 'gnp', 'inflasi', 'ihk', 'moneter'], a: '**Pendapatan Nasional & Inflasi**:\n- Pendekatan Pengeluaran: **Y = C + I + G + (X − M)**\n- Pendekatan Pendapatan: **Y = r + w + i + p**\n- Laju Inflasi: `((IHK_t − IHK_t-1) / IHK_t-1) × 100%`\n- Cara atasi inflasi (moneter): naikkan suku bunga acuan, naikkan giro wajib, jual SBI.' },
+        { k: ['stratifikasi', 'diferensiasi', 'mobilitas sosial'], a: '**Diferensiasi vs Stratifikasi**:\n- **Diferensiasi** = perbedaan horizontal/sejajar tanpa kasta (suku, ras, agama, profesi).\n- **Stratifikasi** = pelapisan vertikal/bertingkat (kekayaan, pendidikan, kekuasaan).\n- **Mobilitas sosial vertikal**: perpindahan kelas naik/turun lewat pendidikan atau prestasi.' },
+        { k: ['limit', 'turunan', 'diferensial', 'integral'], a: '**Dasar Kalkulus SMA**:\n- Turunan `f(x) = a·xⁿ` → **f\'(x) = a·n·xⁿ⁻¹**\n- Integral tak tentu `∫ a·xⁿ dx` → **(a/(n+1))·xⁿ⁺¹ + C** (untuk `n ≠ −1`)\n- Limit bentuk `0/0`: faktorkan, kalikan sekawan, atau gunakan aturan L\'Hôpital (turunkan pembilang & penyebut).' },
+        { k: ['asam', 'basa', 'ph ', 'poh', 'larutan penyangga', 'hidrolisis'], a: '**Asam, Basa & pH**:\n- Asam kuat: `[H⁺] = a · M` | Basa kuat: `[OH⁻] = b · M`\n- **pH = −log[H⁺]** | **pOH = −log[OH⁻]** | **pH + pOH = 14**\n- `pH < 7` asam, `pH = 7` netral, `pH > 7` basa.' },
+        { k: ['logaritma', 'eksponen', 'pangkat'], a: '**Sifat Eksponen & Logaritma**:\n- `aᵐ · aⁿ = aᵐ⁺ⁿ` | `(aᵐ)ⁿ = aᵐⁿ`\n- `ᵃlog b = c` artinya `aᶜ = b`\n- `ᵃlog(x·y) = ᵃlog x + ᵃlog y` | `ᵃlog(x/y) = ᵃlog x − ᵃlog y` | `ᵃlog xⁿ = n · ᵃlog x`.' },
+        { k: ['kalor', 'asas black', 'azaz black', 'suhu', 'pemuaian'], a: '**Kalor & Asas Black**:\n- Kalor ubah suhu: `Q = m · c · ΔT`\n- Kalor ubah wujud: `Q = m · L`\n- **Asas Black**: `Q_lepas = Q_terima` (kalor dari benda panas diserap benda dingin hingga suhu seimbang).' }
     ];
 
     let history = [];
@@ -58,14 +66,56 @@ Aturan:
     }
 
     function offlineAnswer(q) {
-        const s = ' ' + q.toLowerCase() + ' ';
-        let best = null, score = 0;
+        const clean = q.toLowerCase().replace(/[?!.,;:"'()]/g, ' ').replace(/\btau\b/g, 'tahu').replace(/\s+/g, ' ').trim();
+        const s = ' ' + clean + ' ';
+
+        // 1. Cek KB tematik
+        let bestKb = null, kbScore = 0;
         KB.forEach(e => {
-            const sc = e.k.reduce((n, kw) => n + (s.includes(kw) ? kw.length : 0), 0);
-            if (sc > score) { score = sc; best = e; }
+            const sc = e.k.reduce((n, kw) => n + (s.includes(kw.trim()) ? kw.trim().length * 2 : 0), 0);
+            if (sc > kbScore) { kbScore = sc; bestKb = e; }
         });
-        if (best) return best.a + '\n\n_(Mode offline. Pasang API key Gemini lewat ⚙️ agar bisa menjawab pertanyaan apa pun.)_';
-        return 'Hmm, pertanyaan itu belum ada di basis pengetahuan offline-ku 🤔.\nAku bisa bantu: **Hukum Newton, Fungsi Kuadrat, Struktur Atom, Sel & Transpor**.\n\nUntuk jawaban bebas, aktifkan mode AI penuh lewat tombol ⚙️ (API key Gemini).';
+
+        // 2. Cek materi Rangkuman yang sudah tersedia di AKSARA
+        let bestSheet = null, sheetScore = 0;
+        if (typeof Rangkuman !== 'undefined' && typeof Rangkuman.getAll === 'function') {
+            const tokens = clean.split(' ').filter(w => w.length >= 3 && !['yang', 'apa', 'cara', 'itu', 'dan', 'atau', 'dari', 'rumus', 'bagaimana', 'tolong', 'jelasin', 'jelaskan', 'tentang', 'dengan', 'sederhana'].includes(w));
+            Rangkuman.getAll().forEach(item => {
+                const hay = (item.title + ' ' + item.subject + ' ' + item.mnemonic + ' ' + item.keys.join(' ')).toLowerCase();
+                let sc = 0;
+                if (clean.includes(item.title.toLowerCase())) sc += 25;
+                tokens.forEach(t => {
+                    if (item.title.toLowerCase().includes(t)) sc += 8;
+                    else if (item.subject.toLowerCase().includes(t)) sc += 5;
+                    else if (hay.includes(t)) sc += 3;
+                });
+                if (sc > sheetScore) { sheetScore = sc; bestSheet = item; }
+            });
+        }
+
+        if (bestKb && kbScore >= sheetScore) {
+            return bestKb.a + '\n\n_(Dijawab dari basis konsep bawaan AKSARA. Untuk pertanyaan bebas di luar materi, pasang API key Gemini di ⚙️.)_';
+        }
+        if (bestSheet && sheetScore >= 6) {
+            const points = bestSheet.keys.map(k => '- ' + k).join('\n');
+            return `**${bestSheet.subject}: ${bestSheet.title}**\n\n**Rumus inti:**\n\`${bestSheet.formula.replace(/\n/g, ' | ')}\`\n\n**Cara ingat:** ${bestSheet.mnemonic}\n\n${points}\n\n**Contoh:** ${bestSheet.example}\n\n_(Sumber: materi & rangkuman AKSARA. Pasang API key Gemini di ⚙️ untuk diskusi lanjutan.)_`;
+        }
+
+        // 3. Cek penjelasan bank soal AKSARA sebagai cadangan terakhir
+        if (Array.isArray(window.SOAL_SMA)) {
+            const tokens = clean.split(' ').filter(w => w.length >= 4 && !['yang', 'apa', 'cara', 'itu', 'rumus', 'bagaimana', 'tentang'].includes(w));
+            let bestQ = null, qScore = 0;
+            window.SOAL_SMA.forEach(item => {
+                const hay = (item.category + ' ' + item.question + ' ' + item.explanation).toLowerCase();
+                const sc = tokens.reduce((n, t) => n + (hay.includes(t) ? t.length : 0), 0);
+                if (sc > qScore) { qScore = sc; bestQ = item; }
+            });
+            if (bestQ && qScore >= 8) {
+                return `**${bestQ.category}**\n${bestQ.explanation}\n\n_(Dari bank pembahasan AKSARA. Untuk pertanyaan bebas apa pun, aktifkan API key Gemini di ⚙️.)_`;
+            }
+        }
+
+        return 'Topik itu belum tercatat di mode offline AKSARA.\nSaat ini aku langsung menguasai semua **13 materi & 16 rangkuman AKSARA** (Fisika, Matematika, Kimia, Biologi, Ekonomi, Sosiologi, Geografi, Sejarah) plus konsep tambahan seperti **Persamaan Lingkaran, Limit/Turunan, Logaritma, Asam Basa, dan Kalor**.\n\nUntuk jawaban AI penuh atas pertanyaan bebas apa saja, klik tombol ⚙️ di atas dan masukkan API key Gemini gratis.';
     }
 
     async function onlineAnswer(c) {
@@ -103,7 +153,7 @@ Aturan:
         if (!el) return;
         const full = serverAI || cfg().apiKey;
         el.className = 'ai-mode ' + (full ? 'online' : '');
-        el.textContent = serverAI ? '🟢 AI penuh aktif' : cfg().apiKey ? '🟢 AI penuh (key pribadi)' : '🟡 Mode offline — topik terbatas';
+        el.textContent = serverAI ? '🟢 AI penuh aktif' : cfg().apiKey ? '🟢 AI penuh (key pribadi)' : '🟡 Mode Offline Pintar (materi AKSARA + bank konsep) · klik ⚙️ untuk Gemini penuh';
     }
 
     async function getAnswer(c, text) {

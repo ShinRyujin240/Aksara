@@ -737,6 +737,7 @@ body{font-family:system-ui,-apple-system,sans-serif;color:#111827;max-width:740p
 
     return {
         render,
+        getAll: () => CHEAT_SHEETS,
         setSubject,
         onSearch,
         clearSearch,

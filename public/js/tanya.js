@@ -20,8 +20,9 @@ const Tanya = (() => {
     const TEACHER_KEY = 'ruangpintar_teacher';
 
     let questions = [];
-    let online = true;
-    let loading = true;
+    let online = false;
+    let loading = false;
+    let initialized = false;
     let currentSort = 'newest';
     let currentCategory = 'semua';
 
@@ -59,9 +60,12 @@ const Tanya = (() => {
 
     // ---------- muat data ----------
     async function load() {
+        initialized = true;
         loading = true;
+        render();
         try {
             const d = await api('/questions?voter=' + encodeURIComponent(voterId()));
+            if (!Array.isArray(d.questions)) throw new Error('Server forum tidak aktif');
             questions = d.questions;
             online = true;
         } catch (e) {
@@ -76,6 +80,10 @@ const Tanya = (() => {
     function render() {
         const page = document.getElementById('page-tanya');
         if (!page) return;
+        if (!initialized) {
+            load();
+            return;
+        }
 
         let list = currentCategory === 'semua' ? questions : questions.filter(q => q.category === currentCategory);
         list = [...list].sort(currentSort === 'popular'
@@ -88,7 +96,7 @@ const Tanya = (() => {
                 <h2 class="section-title" style="margin-top:0;">💬 Tanya Bebas</h2>
                 <div class="th-anon-badge">🔒 100% Anonim — tidak ada nama, tidak ada yang tahu siapa yang bertanya!</div>
                 <p class="section-subtitle">Forum bersama satu sekolah: tanya apa saja tanpa malu. Teman &amp; guru bisa menjawab.</p>
-                <div class="ai-mode ${online ? 'online' : ''}">${online ? '🟢 Terhubung ke forum bersama' : '🟡 Mode lokal (server tidak terhubung) — pertanyaan hanya tersimpan di perangkat ini'}</div>
+                <div class="ai-mode ${online ? 'online' : ''}">${online ? '🟢 Terhubung ke forum bersama' : '🟡 Mode lokal (tersimpan di browser ini — siap untuk demo & catatan pribadi)'}</div>
             </div>
 
             <div class="ask-box">
@@ -140,6 +148,7 @@ const Tanya = (() => {
                         <span>${q.votedByMe ? '💜' : '👍'}</span><span>${q.upvotes}</span>
                     </button>
                     <button class="btn btn-sm btn-outline" onclick="Tanya.showAnswerForm('${q.id}')">💡 Jawab</button>
+                    ${typeof AITutor !== 'undefined' ? `<button class="btn btn-sm btn-outline" onclick="AITutor.askAbout('${esc(q.text).replace(/'/g, '').replace(/\n/g, ' ')}')">🤖 Tanya Tutor</button>` : ''}
                     ${teacher ? `<button class="btn btn-sm btn-secondary" onclick="Tanya.remove('${q.id}')">🗑️</button>` : ''}
                 </div>
                 ${q.answers.map(a => `
@@ -161,8 +170,17 @@ const Tanya = (() => {
         if (text.length < 10) { App.showToast('⚠️ Pertanyaan terlalu pendek. Coba lebih detail.'); input.focus(); return; }
         try {
             if (online) {
-                const d = await api('/questions', { method: 'POST', body: JSON.stringify({ text, category }) });
-                questions.unshift(d.question);
+                try {
+                    const d = await api('/questions', { method: 'POST', body: JSON.stringify({ text, category }) });
+                    if (d && d.question) questions.unshift(d.question);
+                    else throw new Error('Invalid');
+                } catch (err) {
+                    if (err.status === 400) throw err;
+                    online = false;
+                    questions = localLoad();
+                    questions.unshift({ id: 'q-' + Date.now(), text, category, timestamp: new Date().toISOString(), upvotes: 0, votedByMe: false, answers: [] });
+                    localSave();
+                }
             } else {
                 questions.unshift({ id: 'q-' + Date.now(), text, category, timestamp: new Date().toISOString(), upvotes: 0, votedByMe: false, answers: [] });
                 localSave();
@@ -178,14 +196,24 @@ const Tanya = (() => {
     async function vote(id) {
         const q = questions.find(x => x.id === id);
         if (!q) return;
+        const localVote = () => {
+            q.votedByMe = !q.votedByMe;
+            q.upvotes = Math.max(0, q.upvotes + (q.votedByMe ? 1 : -1));
+            localSave();
+        };
         try {
             if (online) {
-                const d = await api(`/questions/${id}/vote`, { method: 'POST', body: JSON.stringify({ voter: voterId() }) });
-                Object.assign(q, d.question);
+                try {
+                    const d = await api(`/questions/${id}/vote`, { method: 'POST', body: JSON.stringify({ voter: voterId() }) });
+                    if (d && d.question) Object.assign(q, d.question);
+                    else throw new Error('Invalid');
+                } catch (err) {
+                    if (err.status === 400) throw err;
+                    online = false;
+                    localVote();
+                }
             } else {
-                q.votedByMe = !q.votedByMe;
-                q.upvotes = Math.max(0, q.upvotes + (q.votedByMe ? 1 : -1));
-                localSave();
+                localVote();
             }
             render();
         } catch (e) { App.showToast('⚠️ ' + e.message); }
@@ -209,13 +237,23 @@ const Tanya = (() => {
         const text = document.getElementById('answer-input').value.trim();
         if (text.length < 2) { App.showToast('⚠️ Tulis jawabanmu dulu!'); return; }
         const q = questions.find(x => x.id === id);
+        const localAns = () => {
+            q.answers.push({ text, timestamp: new Date().toISOString(), isTeacher: false });
+            localSave();
+        };
         try {
             if (online) {
-                const d = await api(`/questions/${id}/answers`, { method: 'POST', body: JSON.stringify({ text, voter: voterId() }) });
-                Object.assign(q, d.question);
+                try {
+                    const d = await api(`/questions/${id}/answers`, { method: 'POST', body: JSON.stringify({ text, voter: voterId() }) });
+                    if (d && d.question) Object.assign(q, d.question);
+                    else throw new Error('Invalid');
+                } catch (err) {
+                    if (err.status === 400) throw err;
+                    online = false;
+                    localAns();
+                }
             } else {
-                q.answers.push({ text, timestamp: new Date().toISOString(), isTeacher: false });
-                localSave();
+                localAns();
             }
             App.addXP(15);
             App.closeModal();
