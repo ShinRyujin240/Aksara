@@ -113,13 +113,17 @@ const App = (() => {
         window.location.hash = page;
         window.scrollTo({ top: 0 });
 
+        if (page !== 'fokus') document.body.classList.remove('zen-mode');
+
         if (page === 'beranda') renderBeranda();
         if (page === 'profil') renderProfil();
         if (page === 'materi' && typeof Materi !== 'undefined') Materi.renderList();
         if (page === 'rangkuman' && typeof Rangkuman !== 'undefined') Rangkuman.render();
+        if (page === 'fokus' && typeof Lofi !== 'undefined') Lofi.render();
         if (page === 'kuis' && typeof Kuis !== 'undefined') Kuis.renderModeSelector();
         if (page === 'tanya' && typeof Tanya !== 'undefined') Tanya.render();
         if (page === 'ai' && typeof AITutor !== 'undefined') AITutor.render();
+        if (page !== 'fokus' && typeof Lofi !== 'undefined') Lofi.syncUI();
     }
 
     // -------- TOAST & MODAL --------
@@ -234,6 +238,8 @@ const App = (() => {
                 ${!acc ? `<button class="hello-cta" onclick="Akun.open()">Daftar pakai kartu pelajar →</button>` : ''}
             </div>
 
+            ${typeof Lofi !== 'undefined' ? Lofi.homeBannerHtml() : ''}
+
             <div class="stats-row">
                 <div class="stat-card"><div class="stat-number">${completedCount}</div><div class="stat-label">Materi selesai</div></div>
                 <div class="stat-card"><div class="stat-number">${avgScore}%</div><div class="stat-label">Rata-rata kuis</div></div>
@@ -243,14 +249,15 @@ const App = (() => {
             <h3 class="section-title">Mau ngapain hari ini?</h3>
             <div class="menu-grid">
                 ${tile('materi', 't-violet', '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5z"/><path d="M8 7h8M8 11h5"/>', 'Materi interaktif', 'Belajar lewat simulasi')}
-                ${tile('rangkuman', 't-cyan', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 'Rangkuman', 'Rumus & cara ingat')}
+                ${tile('rangkuman', 't-cyan', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', 'Rangkuman', 'Rumus & cetak PDF')}
+                ${tile('fokus', 't-warm', '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', 'Ruang Fokus', 'Musik lo-fi & Pomodoro')}
                 ${tile('kuis', 't-green', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5v.5M12 17h.01"/>', 'Kuis pemanasan', '5 menit sebelum kelas')}
                 ${tile('tanya', 't-amber', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', 'Tanya anonim', 'Nggak ada yang tahu kamu')}
-                ${tile('ai', 't-pink', '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M9.5 17h5"/>', 'Tutor', 'Tanya kapan aja')}
+                ${tile('ai', 't-pink', '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M9.5 17h5"/>', 'Tutor AKSARA', 'Tanya materi kapan aja')}
             </div>
 
             <h3 class="section-title">Kenapa kami bikin ini</h3>
-            <p class="section-subtitle">Kami survei 47 teman SMA. Ini empat hal yang paling sering dikeluhkan (skala 1–5):</p>
+            <p class="section-subtitle">Kami survei 47 teman SMA. Ini lima hal yang paling sering dikeluhkan (skala 1–5):</p>
             <div class="survey-bars card">
                 <div class="survey-item">
                     <div class="survey-label"><span class="sl-name">Lebih paham kalau ada visual & praktik</span><span class="sl-score">4.53</span></div>
@@ -267,6 +274,10 @@ const App = (() => {
                 <div class="survey-item">
                     <div class="survey-label"><span class="sl-name">Lupa materi lama, nggak punya catatan ringkas</span><span class="sl-score">3.26</span></div>
                     <div class="survey-bar-bg"><div class="survey-bar-fill cyan" data-width="65" style="width:0%"></div></div>
+                </div>
+                <div class="survey-item">
+                    <div class="survey-label"><span class="sl-name">Susah menjaga fokus belajar durasi panjang</span><span class="sl-score">3.23</span></div>
+                    <div class="survey-bar-bg"><div class="survey-bar-fill warm" data-width="65" style="width:0%"></div></div>
                 </div>
             </div>`;
 

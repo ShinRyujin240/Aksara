@@ -11,11 +11,17 @@
     <meta property="og:type" content="website">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238B5CF6'/%3E%3Cpath d='M9.5 23 16 8l6.5 15M11.8 18h8.4' stroke='white' stroke-width='2.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
+
+    <!-- ===== LO-FI ATMOSPHERIC BACKDROP ===== -->
+    <div id="lofi-backdrop" class="lofi-backdrop" aria-hidden="true">
+        <canvas id="lofi-canvas"></canvas>
+        <div class="lofi-grain"></div>
+    </div>
 
     <!-- ===== TOP BAR ===== -->
     <header class="topbar">
@@ -33,6 +39,10 @@
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5 5 5.5 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>
                 <span id="streak-count">0</span>
             </div>
+            <button id="btn-lofi" class="lofi-top-pill" onclick="App.navigate('fokus')" title="Ruang Fokus & Musik Lo-Fi">
+                <span class="eq-mini" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span id="lofi-top-label">Fokus</span>
+            </button>
             <button id="btn-theme" class="theme-pill" title="Ganti mode gelap / terang">
                 <span id="theme-icon" class="theme-ico"></span>
                 <span id="theme-text" class="theme-text">Gelap</span>
@@ -45,11 +55,15 @@
         <section id="page-beranda" class="page active"></section>
         <section id="page-materi" class="page"></section>
         <section id="page-rangkuman" class="page"></section>
+        <section id="page-fokus" class="page"></section>
         <section id="page-kuis" class="page"></section>
         <section id="page-tanya" class="page"></section>
         <section id="page-ai" class="page"></section>
         <section id="page-profil" class="page"></section>
     </main>
+
+    <!-- ===== PERSISTENT LO-FI MINI DOCK ===== -->
+    <div id="lofi-mini" class="lofi-mini hidden"></div>
 
     <!-- ===== BOTTOM NAVIGATION ===== -->
     <nav class="bottom-nav">
@@ -93,6 +107,7 @@
     <!-- ===== SCRIPTS ===== -->
     <script src="js/app.js"></script>
     <script src="js/akun.js"></script>
+    <script src="js/lofi.js"></script>
     <script src="js/materi.js"></script>
     <script src="js/materi2.js"></script>
     <script src="js/rangkuman.js"></script>
