@@ -66,8 +66,8 @@ const Akun = (() => {
         $('auth-screen').innerHTML = `
             <div class="auth-wrap">
                 <div class="auth-brand">
-                    <svg class="logo-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#8B5CF6"/><path d="M9.5 23 16 8l6.5 15M11.8 18h8.4" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <span>AKSARA</span>
+                    <svg class="logo-mark pixel-logo" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="2" y="1" width="12" height="14" fill="#162B66"/><rect x="1" y="2" width="14" height="12" fill="#162B66"/><rect x="1" y="9" width="14" height="5" fill="#0E1D4A"/><path d="M2 0h12v1H2zM2 15h12v1H2zM0 2h1v12H0zM15 2h1v12h-1zM1 1h1v1H1zM14 1h1v1h-1zM1 14h1v1H1zM14 14h1v1h-1z" fill="#38BDF8"/><path d="M6 4h4v1H6zM5 5h2v1H5zM9 5h2v1H9zM4 6h2v8H4zM10 6h2v8h-2zM6 9h4v2H6z" fill="#92400E"/><path d="M6 3h4v1H6zM5 4h2v1H5zM9 4h2v1H9zM4 5h2v8H4zM10 5h2v8h-2zM6 8h4v2H6z" fill="#FDE047"/><rect x="12" y="3" width="1" height="1" fill="#7DD3FC"/></svg>
+                    <span class="pixel-font">AKSARA</span>
                 </div>
 
                 <h1 class="auth-title">Bikin akun dulu, sebentar aja.</h1>
