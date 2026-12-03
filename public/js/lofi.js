@@ -1,47 +1,45 @@
 /* ============================================================
    AKSARA — lofi.js
-   Nuansa Retro Pixel Lo-Fi & Ruang Fokus (tanpa pemutar musik)
-   - 4 suasana latar retro pixel (Malam Hujan, Senja Retro, Balkon Bintang, Polos)
-   - Ilustrasi Pixel-Art Kedai Belajar Malam AKSARA (inline SVG crispEdges)
-   - Ruang Fokus: Pomodoro Timer + Target Belajar + Mode Fokus Penuh
+   Ruang Belajar Lo-Fi (terinspirasi LifeAt) + Pomodoro Timer
+   - 5 suasana ruang belajar beragam (Toko Buku Senja, Kafe Kaca,
+     Perpus Klasik, Balkon Bintang, Kedai Hujan) tanpa pemutar musik
+   - Kartu Pomodoro mengambang bersih + Target Sesi + Mode Fokus Penuh
    ============================================================ */
 
 const Lofi = (() => {
 
-    const PREF_KEY = 'aksara_lofi_v2';
+    const PREF_KEY = 'aksara_lofi_v3';
     const TASKS_KEY = 'aksara_focus_tasks_v1';
 
     const SCENES = [
-        { id: 'rain', name: 'Malam Hujan', desc: 'Langit biru malam, lentera hangat & rintik pixel' },
-        { id: 'cafe', name: 'Senja Retro', desc: 'Langit senja ungu-oranye & kunang-kunang hangat' },
-        { id: 'stars', name: 'Balkon Bintang', desc: 'Langit malam berbintang & meteor pixel' },
-        { id: 'clean', name: 'Fokus Polos', desc: 'Tampilan bersih tanpa animasi latar' }
+        { id: 'bookstore', name: 'Toko Buku Senja', tag: 'Indie Bookstore', desc: 'Atap biru, cahaya hangat peach-rose & kucing malam' },
+        { id: 'cafe', name: 'Kafe Kaca Sore', tag: 'Warm Sunset', desc: 'Jendela kafe senja dengan cahaya bokeh keemasan' },
+        { id: 'library', name: 'Perpus Klasik', tag: 'Dark Academia', desc: 'Rak buku tinggi & lampu baca hijau klasik yang tenang' },
+        { id: 'stars', name: 'Balkon Bintang', tag: 'Midnight Sky', desc: 'Langit malam berbintang & sesekali bintang jatuh' },
+        { id: 'rain', name: 'Kedai Hujan', tag: 'Rainy Night', desc: 'Rintik hujan malam & lentera kedai yang hangat' }
     ];
 
     const PRESETS = [
-        { id: 'p25', label: '25m Fokus', mins: 25, kind: 'focus' },
-        { id: 'p50', label: '50m Deep', mins: 50, kind: 'focus' },
-        { id: 'p5', label: '5m Rehat', mins: 5, kind: 'break' },
-        { id: 'p15', label: '15m Santai', mins: 15, kind: 'break' }
+        { id: 'p25', label: 'Pomodoro', mins: 25, kind: 'focus' },
+        { id: 'p5', label: 'Short Break', mins: 5, kind: 'break' },
+        { id: 'p15', label: 'Long Break', mins: 15, kind: 'break' },
+        { id: 'p50', label: 'Deep 50m', mins: 50, kind: 'focus' }
     ];
 
-    // ---------- state ----------
     let pref = {
-        scene: 'rain',
+        scene: 'bookstore',
         focusSessions: 0,
         focusMinutes: 0
     };
     let tasks = [];
     let zenMode = false;
 
-    // Pomodoro timer
     let timerPreset = PRESETS[0];
     let secondsLeft = 25 * 60;
     let timerRunning = false;
     let timerHandle = null;
     let clockHandle = null;
 
-    // Pixel canvas backdrop
     let bgCanvas = null;
     let bgCtx = null;
     let bgRaf = null;
@@ -58,6 +56,7 @@ const Lofi = (() => {
             const saved = JSON.parse(localStorage.getItem(PREF_KEY));
             if (saved) pref = { ...pref, ...saved };
         } catch (e) {}
+        if (!SCENES.some(s => s.id === pref.scene)) pref.scene = 'bookstore';
         try {
             const t = JSON.parse(localStorage.getItem(TASKS_KEY));
             if (Array.isArray(t)) tasks = t;
@@ -70,8 +69,9 @@ const Lofi = (() => {
         try { localStorage.setItem(TASKS_KEY, JSON.stringify(tasks)); } catch (e) {}
     }
 
-    // ---------- PIXEL CANVAS BACKDROP ----------
+    // ---------- AMBIENT CANVAS BACKDROP ----------
     function applyScene(sceneId) {
+        if (!SCENES.some(s => s.id === sceneId)) return;
         pref.scene = sceneId;
         savePrefs();
         document.documentElement.setAttribute('data-scene', sceneId);
@@ -93,39 +93,35 @@ const Lofi = (() => {
         shootingStar = null;
 
         if (pref.scene === 'rain') {
-            const count = w < 600 ? 42 : 76;
+            const count = w < 600 ? 40 : 72;
             for (let i = 0; i < count; i++) {
                 particles.push({
-                    x: Math.random() * w,
-                    y: Math.random() * h,
-                    len: 10 + Math.random() * 14,
-                    speed: 4.8 + Math.random() * 5,
-                    alpha: 0.14 + Math.random() * 0.24
+                    x: Math.random() * w, y: Math.random() * h,
+                    len: 10 + Math.random() * 14, speed: 5 + Math.random() * 5,
+                    alpha: 0.14 + Math.random() * 0.2
                 });
             }
-        } else if (pref.scene === 'cafe') {
-            const count = w < 600 ? 22 : 36;
+        } else if (pref.scene === 'bookstore' || pref.scene === 'cafe' || pref.scene === 'library') {
+            const count = w < 600 ? 20 : 34;
             for (let i = 0; i < count; i++) {
                 particles.push({
-                    x: Math.random() * w,
-                    y: Math.random() * h,
-                    size: Math.random() > 0.5 ? 4 : 6,
-                    vx: (Math.random() - 0.5) * 0.28,
-                    vy: -0.2 - Math.random() * 0.35,
-                    alpha: 0.16 + Math.random() * 0.34,
+                    x: Math.random() * w, y: Math.random() * h,
+                    r: 1.5 + Math.random() * 3.5,
+                    vx: (Math.random() - 0.5) * 0.25,
+                    vy: -0.14 - Math.random() * 0.28,
+                    alpha: 0.14 + Math.random() * 0.3,
                     phase: Math.random() * Math.PI * 2,
-                    warm: Math.random() > 0.3
+                    alt: Math.random() > 0.45
                 });
             }
         } else if (pref.scene === 'stars') {
-            const count = w < 600 ? 50 : 95;
+            const count = w < 600 ? 50 : 92;
             for (let i = 0; i < count; i++) {
                 particles.push({
-                    x: Math.floor(Math.random() * w),
-                    y: Math.floor(Math.random() * h * 0.85),
-                    size: Math.random() > 0.72 ? 3 : 2,
+                    x: Math.random() * w, y: Math.random() * h * 0.85,
+                    r: 0.7 + Math.random() * 1.5,
                     phase: Math.random() * Math.PI * 2,
-                    speed: 0.02 + Math.random() * 0.03
+                    speed: 0.015 + Math.random() * 0.025
                 });
             }
         }
@@ -133,11 +129,10 @@ const Lofi = (() => {
 
     function drawBackdrop() {
         if (!bgCanvas || !bgCtx) return;
-        const w = bgCanvas.width;
-        const h = bgCanvas.height;
+        const w = bgCanvas.width, h = bgCanvas.height;
         bgCtx.clearRect(0, 0, w, h);
 
-        if (document.hidden || pref.scene === 'clean') {
+        if (document.hidden) {
             bgRaf = requestAnimationFrame(drawBackdrop);
             return;
         }
@@ -145,52 +140,58 @@ const Lofi = (() => {
         const isLight = document.documentElement.getAttribute('data-theme') === 'light';
 
         if (pref.scene === 'rain') {
-            // Crisp pixel-stepped rain drops
+            bgCtx.lineWidth = 1.2;
+            bgCtx.lineCap = 'round';
             for (const p of particles) {
-                bgCtx.fillStyle = isLight
-                    ? `rgba(37, 99, 235, ${p.alpha * 0.45})`
-                    : `rgba(147, 197, 253, ${p.alpha})`;
-                bgCtx.fillRect(Math.floor(p.x), Math.floor(p.y), 2, Math.floor(p.len));
+                bgCtx.strokeStyle = isLight ? `rgba(59, 130, 246, ${p.alpha * 0.4})` : `rgba(186, 212, 255, ${p.alpha})`;
+                bgCtx.beginPath();
+                bgCtx.moveTo(p.x, p.y);
+                bgCtx.lineTo(p.x - p.len * 0.18, p.y + p.len);
+                bgCtx.stroke();
                 p.y += p.speed;
-                if (p.y > h) { p.y = -p.len; p.x = Math.random() * w; }
+                p.x -= p.speed * 0.18;
+                if (p.y > h) { p.y = -p.len; p.x = Math.random() * (w + 80); }
             }
-        } else if (pref.scene === 'cafe') {
-            // Retro square pixel fireflies / warm lantern dust
+        } else if (pref.scene === 'bookstore' || pref.scene === 'cafe' || pref.scene === 'library') {
             for (const p of particles) {
-                p.phase += 0.025;
-                const a = p.alpha * (0.6 + 0.4 * Math.sin(p.phase));
-                bgCtx.fillStyle = p.warm
-                    ? `rgba(253, 224, 71, ${isLight ? a * 0.5 : a})`
-                    : `rgba(251, 113, 133, ${isLight ? a * 0.4 : a * 0.85})`;
-                bgCtx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+                p.phase += 0.018;
+                const a = p.alpha * (0.65 + 0.35 * Math.sin(p.phase)) * (isLight ? 0.45 : 1);
+                if (pref.scene === 'bookstore') {
+                    bgCtx.fillStyle = p.alt ? `rgba(253, 164, 175, ${a})` : `rgba(147, 197, 253, ${a})`;
+                } else if (pref.scene === 'library') {
+                    bgCtx.fillStyle = p.alt ? `rgba(251, 191, 36, ${a})` : `rgba(52, 211, 153, ${a * 0.8})`;
+                } else {
+                    bgCtx.fillStyle = p.alt ? `rgba(253, 224, 71, ${a})` : `rgba(251, 146, 60, ${a})`;
+                }
+                bgCtx.beginPath();
+                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                bgCtx.fill();
                 p.x += p.vx;
                 p.y += p.vy;
-                if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
+                if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
             }
         } else if (pref.scene === 'stars') {
             for (const p of particles) {
                 p.phase += p.speed;
-                const a = 0.25 + 0.7 * (0.5 + 0.5 * Math.sin(p.phase));
-                bgCtx.fillStyle = isLight
-                    ? `rgba(59, 130, 246, ${a * 0.38})`
-                    : `rgba(224, 242, 254, ${a})`;
-                bgCtx.fillRect(p.x, p.y, p.size, p.size);
+                const a = (0.25 + 0.65 * (0.5 + 0.5 * Math.sin(p.phase))) * (isLight ? 0.35 : 1);
+                bgCtx.fillStyle = isLight ? `rgba(99, 102, 241, ${a})` : `rgba(226, 232, 240, ${a})`;
+                bgCtx.beginPath();
+                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                bgCtx.fill();
             }
-            if (!shootingStar && Math.random() < 0.005 && !isLight) {
-                shootingStar = { x: Math.random() * w * 0.8 + w * 0.1, y: Math.random() * h * 0.35, vx: 8, vy: 4, life: 1 };
+            if (!shootingStar && Math.random() < 0.004 && !isLight) {
+                shootingStar = { x: Math.random() * w * 0.8 + w * 0.1, y: Math.random() * h * 0.35, vx: 8.5, vy: 4, life: 1 };
             }
             if (shootingStar) {
-                for (let k = 0; k < 6; k++) {
-                    bgCtx.fillStyle = `rgba(125, 211, 252, ${shootingStar.life * (1 - k * 0.15)})`;
-                    bgCtx.fillRect(
-                        Math.floor(shootingStar.x - shootingStar.vx * k),
-                        Math.floor(shootingStar.y - shootingStar.vy * k),
-                        3, 3
-                    );
-                }
+                bgCtx.strokeStyle = `rgba(186, 230, 253, ${shootingStar.life * 0.7})`;
+                bgCtx.lineWidth = 1.5;
+                bgCtx.beginPath();
+                bgCtx.moveTo(shootingStar.x, shootingStar.y);
+                bgCtx.lineTo(shootingStar.x - shootingStar.vx * 5, shootingStar.y - shootingStar.vy * 5);
+                bgCtx.stroke();
                 shootingStar.x += shootingStar.vx;
                 shootingStar.y += shootingStar.vy;
-                shootingStar.life -= 0.035;
+                shootingStar.life -= 0.03;
                 if (shootingStar.life <= 0) shootingStar = null;
             }
         }
@@ -286,8 +287,6 @@ const Lofi = (() => {
         if (pill) pill.textContent = timerRunning ? txt : 'Fokus';
         const miniT = $('mini-timer');
         if (miniT) miniT.textContent = txt;
-
-        // Progress bar inside Pomodoro
         const fill = $('pomo-progress-fill');
         if (fill) {
             const total = timerPreset.mins * 60;
@@ -304,7 +303,7 @@ const Lofi = (() => {
         if (hEl) hEl.textContent = nowStr;
     }
 
-    // ---------- TARGET SESI (MINI TO-DO) ----------
+    // ---------- TARGET SESI ----------
     function addTask() {
         const input = $('fokus-task-input');
         if (!input) return;
@@ -357,13 +356,12 @@ const Lofi = (() => {
         if (btn) btn.textContent = zenMode ? 'Keluar layar penuh' : 'Mode fokus penuh';
     }
 
-    // ---------- PERSISTENT TIMER DOCK & TOPBAR SYNC ----------
+    // ---------- SYNC UI ----------
     function syncUI() {
         const topBtn = $('btn-lofi');
         if (topBtn) topBtn.classList.toggle('playing', timerRunning);
         updateTimerText();
 
-        // Floating dock ONLY when Pomodoro timer is running outside Fokus page
         const mini = $('lofi-mini');
         if (mini) {
             const onFokusPage = $('page-fokus')?.classList.contains('active');
@@ -373,8 +371,8 @@ const Lofi = (() => {
                 mini.innerHTML = `
                     <button class="lm-play" onclick="Lofi.toggleTimer()" title="Jeda timer">❚❚</button>
                     <button class="lm-info" onclick="App.navigate('fokus')">
-                        <span class="lm-title"><span class="pixel-font" id="mini-timer">${formatTimer(secondsLeft)}</span> · ${esc(timerPreset.label)}</span>
-                        <span class="lm-sub">Ruang Fokus sedang berjalan · ketuk untuk buka</span>
+                        <span class="lm-title"><span class="mono" id="mini-timer">${formatTimer(secondsLeft)}</span> · ${esc(timerPreset.label)}</span>
+                        <span class="lm-sub">Ruang Fokus berjalan · ketuk untuk buka</span>
                     </button>
                     <button class="lm-step" onclick="Lofi.stopTimer()" title="Hentikan">✕</button>`;
             }
@@ -385,222 +383,256 @@ const Lofi = (() => {
             const sc = SCENES.find(s => s.id === pref.scene) || SCENES[0];
             homeScene.textContent = sc.name;
         }
-
-        // Re-render Beranda pixel banner SVG if visible so sky palette updates live
         const homeArt = $('home-pixel-art');
-        if (homeArt) homeArt.innerHTML = pixelShopSvg(true);
+        if (homeArt) homeArt.innerHTML = sceneArtSvg(true);
 
         if ($('page-fokus')?.classList.contains('active')) {
             render();
         }
     }
 
-    // ---------- RETRO PIXEL-ART AKSARA STUDY NOOK (INLINE SVG) ----------
-    // Terinspirasi nuansa kedai malam pixel-art retro, versi original AKSARA
-    function pixelShopSvg(compact) {
+    // ---------- ILLUSTRATED LO-FI SPACES (5 DISTINCT SCENES) ----------
+    function sceneArtSvg(compact) {
         const sc = pref.scene;
-        const sky1 = sc === 'cafe' ? '#2A1437' : sc === 'stars' ? '#070E26' : '#112257';
-        const sky2 = sc === 'cafe' ? '#6D2849' : sc === 'stars' ? '#13255B' : '#1E3A8A';
-        const sky3 = sc === 'cafe' ? '#D97706' : sc === 'stars' ? '#1D3B7A' : '#284B9E';
-        const moonColor = sc === 'cafe' ? '#FDE68A' : '#CFE4FF';
+        const uid = compact ? 'c' : 'f';
 
-        const rainEl = sc === 'rain' ? `
-            <g fill="#93C5FD" opacity="0.45" class="px-rain">
-                <rect x="28" y="18" width="2" height="10"/><rect x="74" y="8" width="2" height="12"/>
-                <rect x="130" y="22" width="2" height="10"/><rect x="194" y="10" width="2" height="12"/>
-                <rect x="256" y="20" width="2" height="10"/><rect x="314" y="14" width="2" height="12"/>
-                <rect x="368" y="26" width="2" height="10"/><rect x="52" y="64" width="2" height="10"/>
-                <rect x="288" y="68" width="2" height="10"/><rect x="346" y="72" width="2" height="10"/>
-            </g>` : '';
+        // 1. TOKO BUKU SENJA (Inspired by LifeAt cozy indigo & rose-peach indie bookstore!)
+        if (sc === 'bookstore') {
+            return `
+            <svg class="space-art-svg" viewBox="0 0 420 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                    <linearGradient id="bsSky_${uid}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#1E3A8A"/>
+                        <stop offset="55%" stop-color="#3B4F9E"/>
+                        <stop offset="100%" stop-color="#7C5E99"/>
+                    </linearGradient>
+                    <linearGradient id="bsWarm_${uid}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#FDE2E4"/>
+                        <stop offset="55%" stop-color="#FBC4AB"/>
+                        <stop offset="100%" stop-color="#F4978E"/>
+                    </linearGradient>
+                    <linearGradient id="bsRoof_${uid}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#1D4ED8"/>
+                        <stop offset="100%" stop-color="#1E3A8A"/>
+                    </linearGradient>
+                </defs>
+                <!-- Evening twilight sky -->
+                <rect width="420" height="210" fill="url(#bsSky_${uid})"/>
+                <!-- Upper cozy bookstore facade -->
+                <rect x="0" y="0" width="420" height="58" fill="#172554"/>
+                <!-- Signboard "AKSARA BOOKS" -->
+                <rect x="140" y="10" width="140" height="28" rx="4" fill="#FFF1F2" stroke="#1E3A8A" stroke-width="2.5"/>
+                <text x="210" y="29" text-anchor="middle" font-family="'Playfair Display',Georgia,serif" font-size="13" font-weight="700" fill="#1E293B" letter-spacing="1.5">AKSARA BOOKS</text>
+                <!-- Blue Tiled Sloped Roof (signature LifeAt bookstore vibe) -->
+                <path d="M0 44 L420 44 L420 74 L0 74 Z" fill="url(#bsRoof_${uid})"/>
+                <g stroke="#60A5FA" stroke-width="1.2" opacity="0.45">
+                    ${Array.from({ length: 21 }, (_, i) => `<line x1="${i * 20}" y1="44" x2="${i * 20 - 8}" y2="74"/>`).join('')}
+                    <line x1="0" y1="54" x2="420" y2="54"/><line x1="0" y1="64" x2="420" y2="64"/>
+                </g>
+                <!-- Two silhouettes of black cats on the tiled roof -->
+                <g fill="#0F172A">
+                    <ellipse cx="122" cy="64" rx="10" ry="5"/><circle cx="132" cy="60" r="4"/>
+                    <polygon points="129,57 131,52 133,57"/><polygon points="133,57 135,52 136,57"/>
+                    <path d="M112 64 Q104 58 108 52" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
 
+                    <ellipse cx="292" cy="64" rx="11" ry="5"/><circle cx="282" cy="60" r="4"/>
+                    <polygon points="279,57 281,52 283,57"/><polygon points="283,57 285,52 286,57"/>
+                    <path d="M303 64 Q312 60 310 53" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+                </g>
+                <!-- Glowing Rose-Peach Bookstore Glass Windows -->
+                <rect x="24" y="74" width="372" height="106" fill="url(#bsWarm_${uid})"/>
+                <!-- Warm Bookshelves inside -->
+                <g fill="#6D4C7D" opacity="0.45">
+                    <rect x="38" y="84" width="90" height="72" rx="2"/>
+                    <rect x="164" y="84" width="92" height="72" rx="2"/>
+                    <rect x="292" y="84" width="88" height="72" rx="2"/>
+                </g>
+                <g fill="#FFF1F2" opacity="0.55">
+                    <rect x="44" y="94" width="78" height="4"/><rect x="44" y="112" width="78" height="4"/><rect x="44" y="130" width="78" height="4"/>
+                    <rect x="170" y="94" width="80" height="4"/><rect x="170" y="112" width="80" height="4"/><rect x="170" y="130" width="80" height="4"/>
+                    <rect x="298" y="94" width="76" height="4"/><rect x="298" y="112" width="76" height="4"/>
+                </g>
+                <!-- Storefront Glass Door Frames (Indigo) -->
+                <g fill="none" stroke="#1E3A8A" stroke-width="4">
+                    <rect x="24" y="74" width="124" height="106"/>
+                    <rect x="148" y="74" width="62" height="106"/>
+                    <rect x="210" y="74" width="62" height="106"/>
+                    <rect x="272" y="74" width="124" height="106"/>
+                </g>
+                <!-- Outdoor Bookstall Left -->
+                <rect x="52" y="132" width="66" height="48" rx="3" fill="#253978" stroke="#0F172A" stroke-width="2"/>
+                <g fill="#FDE68A" opacity="0.85">
+                    <rect x="58" y="138" width="10" height="14" rx="1"/><rect x="70" y="140" width="12" height="12" rx="1"/>
+                    <rect x="84" y="137" width="10" height="15" rx="1"/><rect x="96" y="140" width="14" height="12" rx="1"/>
+                </g>
+                <g fill="#FCA5A5" opacity="0.85">
+                    <rect x="58" y="158" width="16" height="12" rx="1"/><rect x="78" y="158" width="14" height="12" rx="1"/>
+                    <rect x="96" y="158" width="14" height="12" rx="1"/>
+                </g>
+                <!-- Reader sitting outside with book (Right) -->
+                <rect x="298" y="146" width="28" height="34" rx="10" fill="#E07A8B" stroke="#1E293B" stroke-width="2"/>
+                <circle cx="312" cy="134" r="9" fill="#FFF1F2" stroke="#1E293B" stroke-width="2"/>
+                <path d="M303 132 Q312 122 321 132" fill="#FDA4AF" stroke="#1E293B" stroke-width="1.5"/>
+                <rect x="303" y="146" width="18" height="11" rx="2" fill="#E0F2FE" stroke="#1E3A8A" stroke-width="1.5"/>
+                <!-- Warm Sidewalk & Glow Reflection -->
+                <rect x="0" y="180" width="420" height="30" fill="#1E2952"/>
+                <rect x="148" y="182" width="124" height="18" fill="#FBC4AB" opacity="0.32" rx="4"/>
+                <rect x="28" y="184" width="100" height="12" fill="#F4978E" opacity="0.24" rx="3"/>
+                <!-- Cat walking on sidewalk -->
+                <g fill="#0F172A">
+                    <ellipse cx="204" cy="194" rx="10" ry="5"/><circle cx="214" cy="190" r="4"/>
+                    <line x1="198" y1="198" x2="196" y2="205" stroke="#0F172A" stroke-width="2"/>
+                    <line x1="209" y1="198" x2="211" y2="205" stroke="#0F172A" stroke-width="2"/>
+                    <path d="M194 193 Q186 186 190 182" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+                </g>
+                <!-- Tree branch silhouette top-right -->
+                <path d="M370 0 Q355 34 395 62 Q410 42 420 50 L420 0 Z" fill="#0F172A" opacity="0.82"/>
+            </svg>`;
+        }
+
+        // 2. PERPUS KLASIK (Dark Academia Mahogany & Emerald Desk Lamp)
+        if (sc === 'library') {
+            return `
+            <svg class="space-art-svg" viewBox="0 0 420 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                    <linearGradient id="lbBg_${uid}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#14110F"/><stop offset="100%" stop-color="#271E18"/>
+                    </linearGradient>
+                    <radialGradient id="lbLamp_${uid}" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.55"/>
+                        <stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <rect width="420" height="210" fill="url(#lbBg_${uid})"/>
+                <!-- Arched tall window center -->
+                <path d="M150 155 L150 52 A60 44 0 0 1 270 52 L270 155 Z" fill="#182644" stroke="#4A3728" stroke-width="6"/>
+                <line x1="210" y1="10" x2="210" y2="155" stroke="#4A3728" stroke-width="3"/>
+                <line x1="150" y1="84" x2="270" y2="84" stroke="#4A3728" stroke-width="3"/>
+                <circle cx="240" cy="48" r="10" fill="#FEF3C7" opacity="0.82"/>
+                <!-- Bookshelves Left & Right -->
+                <rect x="14" y="16" width="116" height="142" fill="#2C1D14" stroke="#4A3728" stroke-width="3"/>
+                <rect x="290" y="16" width="116" height="142" fill="#2C1D14" stroke="#4A3728" stroke-width="3"/>
+                ${[38, 66, 94, 122].map(y => `
+                    <rect x="20" y="${y}" width="104" height="4" fill="#5C4033"/>
+                    <rect x="296" y="${y}" width="104" height="4" fill="#5C4033"/>
+                    <g opacity="0.75">
+                        <rect x="26" y="${y - 16}" width="10" height="16" fill="#991B1B"/>
+                        <rect x="38" y="${y - 14}" width="8" height="14" fill="#065F46"/>
+                        <rect x="48" y="${y - 18}" width="11" height="18" fill="#B45309"/>
+                        <rect x="64" y="${y - 15}" width="9" height="15" fill="#1E3A8A"/>
+                        <rect x="304" y="${y - 16}" width="10" height="16" fill="#065F46"/>
+                        <rect x="318" y="${y - 18}" width="12" height="18" fill="#7C2D12"/>
+                        <rect x="334" y="${y - 14}" width="9" height="14" fill="#B45309"/>
+                    </g>`).join('')}
+                <!-- Mahogany Study Desk -->
+                <rect x="0" y="156" width="420" height="54" fill="#3B2418"/>
+                <rect x="0" y="156" width="420" height="4" fill="#6B4423"/>
+                <!-- Classic Green Banker's Lamp -->
+                <circle cx="96" cy="144" r="68" fill="url(#lbLamp_${uid})"/>
+                <rect x="86" y="152" width="22" height="6" rx="2" fill="#D97706"/>
+                <line x1="97" y1="152" x2="97" y2="128" stroke="#D97706" stroke-width="3"/>
+                <path d="M80 128 Q97 114 114 128 Z" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+                <!-- Open Book on Desk -->
+                <path d="M174 166 Q192 158 210 166 Q228 158 246 166 L246 178 Q228 171 210 178 Q192 171 174 178 Z" fill="#FEF3C7" stroke="#92400E" stroke-width="1.5"/>
+            </svg>`;
+        }
+
+        // 3. KAFE KACA SORE (Sunset City Window & Hanging Lamps)
+        if (sc === 'cafe') {
+            return `
+            <svg class="space-art-svg" viewBox="0 0 420 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                    <linearGradient id="cfSky_${uid}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2E1042"/><stop offset="52%" stop-color="#9D3B5E"/><stop offset="100%" stop-color="#F59E0B"/>
+                    </linearGradient>
+                    <radialGradient id="cfSun_${uid}" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.9"/><stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <rect width="420" height="210" fill="url(#cfSky_${uid})"/>
+                <circle cx="290" cy="112" r="46" fill="url(#cfSun_${uid})"/>
+                <circle cx="290" cy="112" r="22" fill="#FEF3C7" opacity="0.88"/>
+                <!-- Distant skyline -->
+                <path d="M0 160 L0 116 L36 116 L36 130 L64 130 L64 96 L102 96 L102 134 L144 134 L144 106 L186 106 L186 138 L226 138 L226 112 L268 112 L268 140 L328 140 L328 104 L372 104 L372 126 L420 126 L420 160 Z" fill="#1F102B" opacity="0.8"/>
+                <!-- Warm hanging cafe pendant lamps -->
+                <line x1="92" y1="0" x2="92" y2="42" stroke="#1E1B2E" stroke-width="2"/>
+                <path d="M78 48 Q92 34 106 48 Z" fill="#1E1B2E"/><circle cx="92" cy="50" r="5" fill="#FDE047"/>
+                <line x1="330" y1="0" x2="330" y2="36" stroke="#1E1B2E" stroke-width="2"/>
+                <path d="M316 42 Q330 28 344 42 Z" fill="#1E1B2E"/><circle cx="330" cy="44" r="5" fill="#FDE047"/>
+                <!-- Window Mullions -->
+                <line x1="140" y1="0" x2="140" y2="160" stroke="#1A1121" stroke-width="4"/>
+                <line x1="280" y1="0" x2="280" y2="160" stroke="#1A1121" stroke-width="4"/>
+                <!-- Wooden Counter & Coffee Cup -->
+                <rect x="0" y="158" width="420" height="52" fill="#2A181D"/>
+                <rect x="0" y="158" width="420" height="4" fill="#78350F"/>
+                <rect x="308" y="142" width="22" height="18" rx="4" fill="#FFF7ED"/>
+                <path d="M330 146 C338 146 338 156 330 156" fill="none" stroke="#FFF7ED" stroke-width="2.5"/>
+                <path class="art-steam" d="M315 137 Q313 129 317 123 M323 137 Q325 129 321 123" fill="none" stroke="#FEF3C7" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+            </svg>`;
+        }
+
+        // 4. BALKON BINTANG (Midnight Sky, Crescent Moon & Balcony)
+        if (sc === 'stars') {
+            return `
+            <svg class="space-art-svg" viewBox="0 0 420 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                    <linearGradient id="stSky_${uid}" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#050919"/><stop offset="60%" stop-color="#0F1C47"/><stop offset="100%" stop-color="#1E2E68"/>
+                    </linearGradient>
+                </defs>
+                <rect width="420" height="210" fill="url(#stSky_${uid})"/>
+                <g fill="#E0F2FE" opacity="0.85">
+                    <circle cx="48" cy="30" r="1.4"/><circle cx="112" cy="22" r="1.1"/><circle cx="176" cy="40" r="1.6"/>
+                    <circle cx="242" cy="24" r="1.2"/><circle cx="350" cy="32" r="1.5"/><circle cx="384" cy="60" r="1.1"/>
+                    <circle cx="82" cy="70" r="1.2"/><circle cx="204" cy="66" r="1"/>
+                </g>
+                <!-- Glowing Moon -->
+                <circle cx="316" cy="46" r="18" fill="#FEF3C7" opacity="0.92"/>
+                <circle cx="323" cy="41" r="15" fill="#0D183D"/>
+                <!-- Soft clouds -->
+                <ellipse cx="105" cy="112" rx="74" ry="16" fill="#1E3A8A" opacity="0.45"/>
+                <ellipse cx="320" cy="124" rx="88" ry="18" fill="#1E3A8A" opacity="0.4"/>
+                <!-- Balcony Railing -->
+                <rect x="0" y="150" width="420" height="5" fill="#0F172A"/>
+                <rect x="0" y="196" width="420" height="14" fill="#0B1120"/>
+                <g stroke="#1E293B" stroke-width="3">
+                    ${Array.from({ length: 14 }, (_, i) => `<line x1="${18 + i * 30}" y1="154" x2="${18 + i * 30}" y2="196"/>`).join('')}
+                </g>
+            </svg>`;
+        }
+
+        // 5. KEDAI HUJAN (Rainy Night Lanterns)
         return `
-        <svg class="pixel-scene-svg ${compact ? 'compact' : ''}" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+        <svg class="space-art-svg" viewBox="0 0 420 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <defs>
-                <linearGradient id="pxSky_${compact ? 'c' : 'f'}" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="${sky1}"/>
-                    <stop offset="62%" stop-color="${sky2}"/>
-                    <stop offset="100%" stop-color="${sky3}"/>
+                <linearGradient id="rnSky_${uid}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0B1536"/><stop offset="65%" stop-color="#193275"/><stop offset="100%" stop-color="#244391"/>
                 </linearGradient>
-                <linearGradient id="pxLampCone" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.34"/>
-                    <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0"/>
-                </linearGradient>
-                <radialGradient id="pxLanternGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#FDE047" stop-opacity="0.45"/>
-                    <stop offset="100%" stop-color="#FDE047" stop-opacity="0"/>
+                <radialGradient id="rnGlow_${uid}" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#FDE047" stop-opacity="0.45"/><stop offset="100%" stop-color="#FDE047" stop-opacity="0"/>
                 </radialGradient>
             </defs>
-
-            <!-- Night Sky -->
-            <rect width="400" height="168" fill="url(#pxSky_${compact ? 'c' : 'f'})"/>
-
-            <!-- Pixel Clouds -->
-            <g fill="#2C4BA0" opacity="0.45">
-                <rect x="12" y="34" width="44" height="8"/><rect x="20" y="28" width="26" height="6"/>
-                <rect x="260" y="28" width="54" height="8"/><rect x="272" y="22" width="30" height="6"/>
-                <rect x="338" y="44" width="48" height="8"/><rect x="348" y="38" width="24" height="6"/>
+            <rect width="420" height="210" fill="url(#rnSky_${uid})"/>
+            <circle cx="72" cy="34" r="14" fill="#DBEAFE" opacity="0.88"/>
+            <rect x="92" y="64" width="236" height="112" rx="4" fill="#1B2A4A"/>
+            <rect x="82" y="54" width="256" height="14" rx="2" fill="#1E3A5F"/>
+            <ellipse cx="210" cy="88" rx="96" ry="26" fill="url(#rnGlow_${uid})"/>
+            ${['A', 'K', 'S', 'A', 'R', 'A'].map((ch, i) => `
+                <rect x="${126 + i * 28}" y="76" width="22" height="24" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>
+                <text x="${137 + i * 28}" y="92" text-anchor="middle" font-family="'Playfair Display',serif" font-size="12" font-weight="700" fill="#78350F">${ch}</text>`).join('')}
+            <rect x="114" y="114" width="192" height="62" rx="3" fill="#452719"/>
+            <rect x="122" y="122" width="176" height="48" fill="#F59E0B" opacity="0.22"/>
+            <rect x="0" y="176" width="420" height="34" fill="#0B1533"/>
+            <rect x="122" y="182" width="176" height="8" rx="4" fill="#FDE047" opacity="0.28"/>
+            <g stroke="#93C5FD" stroke-width="1.3" opacity="0.45" class="art-rain">
+                <line x1="42" y1="16" x2="34" y2="50"/><line x1="120" y1="8" x2="112" y2="42"/>
+                <line x1="220" y1="18" x2="212" y2="52"/><line x1="330" y1="12" x2="322" y2="46"/>
+                <line x1="382" y1="30" x2="374" y2="64"/>
             </g>
-
-            <!-- Pixel Stars -->
-            <g fill="#E0F2FE" class="px-stars">
-                <rect x="24" y="16" width="2" height="2"/><rect x="92" y="24" width="2" height="2"/>
-                <rect x="142" y="12" width="2" height="2"/><rect x="180" y="28" width="2" height="2"/>
-                <rect x="228" y="16" width="2" height="2"/><rect x="308" y="12" width="2" height="2"/>
-                <rect x="364" y="22" width="2" height="2"/><rect x="116" y="42" width="2" height="2"/>
-                <rect x="276" y="42" width="2" height="2"/>
-            </g>
-
-            <!-- Pixel Moon -->
-            <g fill="${moonColor}">
-                <rect x="64" y="16" width="14" height="22"/><rect x="60" y="20" width="22" height="14"/>
-                <rect x="62" y="18" width="18" height="18"/>
-            </g>
-            <g fill="#93C5FD" opacity="0.45">
-                <rect x="66" y="22" width="4" height="4"/><rect x="74" y="28" width="4" height="4"/>
-            </g>
-
-            <!-- Power Lines -->
-            <rect x="0" y="54" width="400" height="1" fill="#0F172A" opacity="0.65"/>
-            <rect x="0" y="60" width="400" height="1" fill="#0F172A" opacity="0.45"/>
-
-            <!-- Left Utility Pole + Streetlamp + Neon Sign -->
-            <rect x="44" y="34" width="6" height="134" fill="#334155"/>
-            <rect x="46" y="34" width="2" height="134" fill="#475569"/>
-            <rect x="28" y="52" width="22" height="4" fill="#1E293B"/>
-            <polygon points="32,62 12,166 56,166 40,62" fill="url(#pxLampCone)"/>
-            <rect x="30" y="56" width="12" height="6" fill="#E0F2FE"/>
-            <rect x="32" y="58" width="8" height="4" fill="#FFFFFF"/>
-            <!-- Vertical Cyan Neon Sign -->
-            <rect x="28" y="76" width="14" height="38" fill="#0C4A6E" stroke="#38BDF8" stroke-width="2"/>
-            <rect x="32" y="81" width="6" height="3" fill="#7DD3FC"/>
-            <rect x="32" y="88" width="6" height="3" fill="#7DD3FC"/>
-            <rect x="32" y="95" width="6" height="3" fill="#7DD3FC"/>
-            <rect x="32" y="102" width="6" height="3" fill="#7DD3FC"/>
-
-            <!-- Right Utility Pole + Streetlamp -->
-            <rect x="350" y="34" width="6" height="134" fill="#334155"/>
-            <rect x="352" y="34" width="2" height="134" fill="#475569"/>
-            <rect x="348" y="52" width="22" height="4" fill="#1E293B"/>
-            <polygon points="356,62 336,166 382,166 364,62" fill="url(#pxLampCone)"/>
-            <rect x="354" y="56" width="12" height="6" fill="#E0F2FE"/>
-            <rect x="356" y="58" width="8" height="4" fill="#FFFFFF"/>
-
-            <!-- Bush / Greenery Left & Right -->
-            <g fill="#0F3D3E">
-                <rect x="54" y="114" width="30" height="54"/><rect x="60" y="98" width="24" height="20"/>
-                <rect x="312" y="124" width="32" height="44"/><rect x="318" y="112" width="22" height="16"/>
-            </g>
-            <g fill="#155E63">
-                <rect x="58" y="106" width="16" height="12"/><rect x="68" y="122" width="14" height="16"/>
-                <rect x="318" y="120" width="14" height="12"/>
-            </g>
-
-            <!-- Cozy Pixel Study House / Kedai Belajar AKSARA -->
-            <!-- Main Wall -->
-            <rect x="92" y="64" width="212" height="104" fill="#1E293B"/>
-            <rect x="92" y="64" width="184" height="104" fill="#24324A"/>
-            <!-- Upper Tiled Roof -->
-            <rect x="84" y="56" width="228" height="14" fill="#1E3A5F"/>
-            <rect x="90" y="50" width="216" height="8" fill="#294D7A"/>
-            <rect x="82" y="68" width="232" height="4" fill="#0F172A"/>
-
-            <!-- Pixel Black Cat on Roof -->
-            <g fill="#090D16">
-                <rect x="246" y="42" width="8" height="8"/>
-                <rect x="246" y="40" width="2" height="2"/><rect x="252" y="40" width="2" height="2"/>
-                <rect x="254" y="46" width="4" height="4"/>
-                <rect x="258" y="42" width="2" height="6" class="px-cat-tail"/>
-            </g>
-            <rect x="248" y="44" width="1" height="1" fill="#FDE047"/>
-            <rect x="251" y="44" width="1" height="1" fill="#FDE047"/>
-
-            <!-- Glowing Warm Lantern Signboard: A K S A R A -->
-            <ellipse cx="186" cy="86" rx="92" ry="26" fill="url(#pxLanternGlow)"/>
-            <g>
-                ${['A', 'K', 'S', 'A', 'R', 'A'].map((ch, i) => {
-                    const x = 110 + i * 26;
-                    return `
-                        <rect x="${x}" y="74" width="22" height="24" fill="#FEF08A" stroke="#B45309" stroke-width="2"/>
-                        <rect x="${x + 3}" y="77" width="16" height="18" fill="#FEF9C3"/>
-                        <text x="${x + 11}" y="91" text-anchor="middle" font-family="'Silkscreen',monospace" font-size="12" font-weight="700" fill="#78350F">${ch}</text>`;
-                }).join('')}
-            </g>
-
-            <!-- Lower Roof Eave -->
-            <rect x="84" y="102" width="220" height="8" fill="#1E3A5F"/>
-            <rect x="84" y="108" width="220" height="3" fill="#0F172A"/>
-
-            <!-- Striped Retro Awning (Left Window) -->
-            <g>
-                ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${92 + i * 10}" y="111" width="10" height="12" fill="${i % 2 === 0 ? '#C83E4D' : '#E2E8F0'}"/>`).join('')}
-                <rect x="92" y="121" width="80" height="3" fill="#0F172A" opacity="0.35"/>
-            </g>
-
-            <!-- Warm Study Window (Left) -->
-            <rect x="96" y="124" width="72" height="32" fill="#2A1F1B" stroke="#0F172A" stroke-width="2"/>
-            <!-- Bookshelf & Warm Lamp inside left window -->
-            <rect x="102" y="130" width="18" height="22" fill="#451A03"/>
-            <rect x="104" y="133" width="4" height="7" fill="#38BDF8"/>
-            <rect x="109" y="133" width="4" height="7" fill="#F43F5E"/>
-            <rect x="114" y="133" width="4" height="7" fill="#FBBF24"/>
-            <rect x="104" y="143" width="14" height="6" fill="#A78BFA"/>
-            <!-- Warm desk lamp inside -->
-            <rect x="134" y="140" width="26" height="14" fill="#F59E0B" opacity="0.22"/>
-            <rect x="142" y="144" width="14" height="10" fill="#FDE68A"/>
-            <rect x="92" y="154" width="80" height="6" fill="#78350F"/>
-
-            <!-- Open Cozy Doorway (Middle-Right: Student Studying!) -->
-            <rect x="180" y="112" width="76" height="56" fill="#3B2417" stroke="#0F172A" stroke-width="2"/>
-            <rect x="184" y="116" width="68" height="48" fill="#54331E"/>
-            <!-- Warm interior light -->
-            <rect x="190" y="120" width="56" height="38" fill="#F59E0B" opacity="0.22"/>
-            <!-- Study Counter & Student Silhouette -->
-            <rect x="186" y="146" width="64" height="6" fill="#92400E"/>
-            <!-- Student back/shirt & head -->
-            <rect x="202" y="134" width="14" height="12" fill="#E2E8F0"/>
-            <rect x="204" y="126" width="10" height="8" fill="#0F172A"/>
-            <rect x="206" y="148" width="8" height="14" fill="#B91C1C"/>
-            <!-- Glowing Laptop on counter -->
-            <rect x="220" y="138" width="14" height="8" fill="#38BDF8"/>
-            <rect x="218" y="145" width="18" height="2" fill="#94A3B8"/>
-            <!-- Noren Curtain Top -->
-            <rect x="184" y="114" width="20" height="12" fill="#94A3B8" opacity="0.85"/>
-            <rect x="208" y="114" width="20" height="12" fill="#94A3B8" opacity="0.85"/>
-            <rect x="232" y="114" width="20" height="12" fill="#94A3B8" opacity="0.85"/>
-
-            <!-- Retro Vending Machine / Book Kiosk (Far Right) -->
-            <rect x="308" y="120" width="28" height="48" fill="#BE123C" stroke="#0F172A" stroke-width="2"/>
-            <rect x="312" y="124" width="20" height="20" fill="#E0F2FE"/>
-            <rect x="314" y="127" width="4" height="6" fill="#38BDF8"/>
-            <rect x="320" y="127" width="4" height="6" fill="#FBBF24"/>
-            <rect x="326" y="127" width="4" height="6" fill="#34D399"/>
-            <rect x="312" y="150" width="20" height="8" fill="#1E293B"/>
-
-            <!-- Mini Bench (Far Left) -->
-            <rect x="14" y="152" width="30" height="4" fill="#78350F"/>
-            <rect x="18" y="156" width="4" height="12" fill="#475569"/>
-            <rect x="36" y="156" width="4" height="12" fill="#475569"/>
-
-            <!-- Street Curb -->
-            <rect x="0" y="166" width="400" height="6" fill="#1E293B"/>
-            <rect x="0" y="166" width="400" height="2" fill="#334155"/>
-
-            <!-- Wet Asphalt / Water Reflection Strip -->
-            <rect x="0" y="172" width="400" height="28" fill="#0B1533"/>
-            <g opacity="0.35">
-                <rect x="114" y="176" width="144" height="5" fill="#FDE047"/>
-                <rect x="130" y="185" width="110" height="3" fill="#F59E0B"/>
-                <rect x="28" y="177" width="16" height="4" fill="#38BDF8"/>
-                <rect x="312" y="178" width="22" height="5" fill="#FB7185"/>
-                <rect x="190" y="181" width="54" height="4" fill="#FBBF24"/>
-                <rect x="64" y="191" width="24" height="2" fill="#93C5FD"/>
-            </g>
-
-            ${rainEl}
         </svg>`;
     }
 
-    // ---------- RENDER FOKUS PAGE ----------
+    // ---------- RENDER FOKUS PAGE (LIFEAT FLOATING POMODORO STYLE) ----------
     function render() {
         const page = $('page-fokus');
         if (!page) return;
@@ -608,6 +640,7 @@ const Lofi = (() => {
         const mini = $('lofi-mini');
         if (mini) mini.classList.add('hidden');
 
+        const sc = SCENES.find(s => s.id === pref.scene) || SCENES[0];
         const total = timerPreset.mins * 60;
         const pct = total > 0 ? Math.round(((total - secondsLeft) / total) * 100) : 0;
 
@@ -615,50 +648,55 @@ const Lofi = (() => {
             <div class="fokus-wrap">
                 <div class="fokus-head">
                     <div>
-                        <span class="retro-tag">RUANG FOKUS · RETRO LO-FI</span>
-                        <h2 class="section-title" style="margin:6px 0 0;">Kedai Belajar AKSARA</h2>
-                        <p class="section-subtitle" style="margin:4px 0 0;">Atur suasana malam retro, nyalakan Pomodoro, dan selesaikan target belajarmu tanpa distraksi.</p>
+                        <span class="editorial-kicker">RUANG FOKUS · ${esc(sc.tag.toUpperCase())}</span>
+                        <h2 class="section-title" style="margin:4px 0 0;">${esc(sc.name)}</h2>
+                        <p class="section-subtitle" style="margin:4px 0 0;">Pilih suasana belajar favoritmu, pasang timer Pomodoro, dan selesaikan target sesi ini.</p>
                     </div>
                     <button id="btn-zen" class="btn btn-sm btn-outline" onclick="Lofi.toggleZen()">${zenMode ? 'Keluar layar penuh' : 'Mode fokus penuh'}</button>
                 </div>
 
-                <!-- Retro Pixel Study Cafe Stage + Pomodoro -->
+                <!-- LifeAt-inspired Full-Bleed Scene + Crisp Floating Pomodoro Card -->
                 <div class="cafe-stage">
-                    ${pixelShopSvg(false)}
+                    ${sceneArtSvg(false)}
                     <div class="cafe-overlay">
                         <div class="cafe-top-row">
-                            <span class="cafe-pill pixel-font">${esc((SCENES.find(s => s.id === pref.scene) || SCENES[0]).name.toUpperCase())}</span>
-                            <span class="cafe-clock pixel-font" id="fokus-clock">${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+                            <span class="cafe-pill">${esc(sc.name)}</span>
+                            <span class="cafe-clock mono" id="fokus-clock">${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
 
-                        <div class="cafe-center">
+                        <div class="lifeat-timer-card">
+                            <div class="ltc-top">
+                                <span class="ltc-mode">${esc(timerPreset.label)} · ${pref.focusSessions} sesi</span>
+                                <span class="ltc-xp">+30 XP</span>
+                            </div>
+                            <div class="ltc-main">
+                                <div class="pomo-time mono" id="fokus-timer-val">${formatTimer(secondsLeft)}</div>
+                                <div class="ltc-btns">
+                                    <button class="btn btn-primary btn-sm" onclick="Lofi.toggleTimer()">${timerRunning ? 'Jeda' : 'Mulai'}</button>
+                                    <button class="btn btn-secondary btn-sm" onclick="Lofi.resetTimer()" title="Reset timer">↺</button>
+                                </div>
+                            </div>
+                            <div class="pomo-progress"><div id="pomo-progress-fill" style="width:${pct}%"></div></div>
                             <div class="pomo-presets">
                                 ${PRESETS.map(p => `<button class="pomo-chip ${timerPreset.id === p.id ? 'active' : ''}" onclick="Lofi.setPreset('${p.id}')">${p.label}</button>`).join('')}
-                            </div>
-                            <div class="pomo-time pixel-font" id="fokus-timer-val">${formatTimer(secondsLeft)}</div>
-                            <div class="pomo-progress"><div id="pomo-progress-fill" style="width:${pct}%"></div></div>
-                            <div class="pomo-btns">
-                                <button class="btn btn-primary" onclick="Lofi.toggleTimer()">${timerRunning ? '❚❚ Jeda Sesi' : '▶ Mulai Fokus'}</button>
-                                <button class="btn btn-secondary" onclick="Lofi.resetTimer()">Reset</button>
                             </div>
                         </div>
 
                         <div class="cafe-bottom-row">
-                            <span class="cafe-stats pixel-font">SESI: ${pref.focusSessions} · ${pref.focusMinutes}M</span>
-                            <span class="cafe-stats">+30 XP tiap selesai</span>
+                            <span class="cafe-stats">Total fokus: ${pref.focusMinutes} menit</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Scene Switcher -->
+                <!-- 5 Curated Study Spaces -->
                 <div class="card lofi-panel">
-                    <div class="lp-head"><h3>Pilih Suasana Retro</h3><span class="lp-hint">Berlaku di seluruh halaman AKSARA</span></div>
+                    <div class="lp-head"><h3>Pilih Ruang Belajar</h3><span class="lp-hint">5 suasana berbeda · aktif di seluruh web</span></div>
                     <div class="scene-grid">
-                        ${SCENES.map(sc => `
-                            <button class="scene-card sc-${sc.id} ${pref.scene === sc.id ? 'active' : ''}" onclick="Lofi.applyScene('${sc.id}')">
+                        ${SCENES.map(s => `
+                            <button class="scene-card sc-${s.id} ${pref.scene === s.id ? 'active' : ''}" onclick="Lofi.applyScene('${s.id}')">
                                 <span class="sc-swatch"></span>
-                                <span class="sc-name">${sc.name}</span>
-                                <span class="sc-desc">${sc.desc}</span>
+                                <span class="sc-name">${s.name}</span>
+                                <span class="sc-desc">${s.desc}</span>
                             </button>`).join('')}
                     </div>
                 </div>
@@ -677,27 +715,27 @@ const Lofi = (() => {
         renderTasksOnly();
     }
 
-    // ---------- BERANDA RETRO PIXEL BANNER ----------
+    // ---------- BERANDA LO-FI SPACE BANNER ----------
     function homeBannerHtml() {
         const sc = SCENES.find(s => s.id === pref.scene) || SCENES[0];
         const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         return `
             <div class="home-retro-banner">
                 <div class="hrb-art" id="home-pixel-art" onclick="App.navigate('fokus')">
-                    ${pixelShopSvg(true)}
+                    ${sceneArtSvg(true)}
                     <div class="hrb-art-top">
-                        <span class="cafe-pill pixel-font" id="home-retro-scene">${esc(sc.name)}</span>
-                        <span class="cafe-clock pixel-font" id="home-retro-clock">${nowStr}</span>
+                        <span class="cafe-pill" id="home-retro-scene">${esc(sc.name)}</span>
+                        <span class="cafe-clock mono" id="home-retro-clock">${nowStr}</span>
                     </div>
                 </div>
                 <div class="hrb-bar">
                     <div class="hrb-info">
-                        <div class="hrb-title">Kedai Belajar · Ruang Fokus</div>
-                        <div class="hrb-sub">${timerRunning ? 'Pomodoro berjalan (' + formatTimer(secondsLeft) + ')' : 'Mode fokus Pomodoro + target belajar biar nggak mudah terdistraksi'}</div>
+                        <div class="hrb-title">Ruang Fokus · ${esc(sc.tag)}</div>
+                        <div class="hrb-sub">${timerRunning ? 'Pomodoro berjalan (' + formatTimer(secondsLeft) + ')' : '5 suasana belajar lo-fi + timer Pomodoro tanpa distraksi'}</div>
                     </div>
                     <div class="hrb-actions">
-                        <button class="btn btn-sm btn-outline" onclick="Lofi.cycleScene()" title="Ganti suasana latar">Ganti Suasana</button>
-                        <button class="btn btn-sm btn-primary" onclick="App.navigate('fokus')">Ruang Fokus →</button>
+                        <button class="btn btn-sm btn-outline" onclick="Lofi.cycleScene()">Ganti Ruang</button>
+                        <button class="btn btn-sm btn-primary" onclick="App.navigate('fokus')">Buka Fokus →</button>
                     </div>
                 </div>
             </div>`;
